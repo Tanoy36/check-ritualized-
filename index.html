@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>How Much Ritualized — Ritual community fun</title>
+<meta name="description" content="Enter Discord username + joining date to get a deterministic Ritualized score. Exact override list included." />
+<style>
+  :root{
+    --bg:#021006;
+    --card:#07120b;
+    --muted:#94a3a1;
+    --accent1:#10b981;
+    --accent2:#065f46;
+    --glass: rgba(255,255,255,0.02);
+    --radius:14px;
+    --maxw:980px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;min-height:100vh;
+    background:
+      radial-gradient(900px 400px at 10% 15%, rgba(16,185,129,0.04), transparent 6%),
+      radial-gradient(700px 350px at 90% 85%, rgba(6,95,70,0.03), transparent 6%),
+      var(--bg);
+    color:#e6f8f0;-webkit-font-smoothing:antialiased;padding:30px 18px;display:flex;justify-content:center;align-items:flex-start;overflow-x:hidden;font-synthesis:none;
+  }
+
+  /* floating ❖ symbols */
+  .bg-symbols{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:visible; }
+  .sym{ position:absolute; font-size:20px; color: rgba(16,185,129,0.06); transform-origin:center; will-change: transform, opacity; filter: blur(.2px); mix-blend-mode:screen; }
+  @keyframes floaty { 0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.08; } 50% { transform: translateY(-16px) rotate(8deg) scale(1.08); opacity: 0.12; } 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.08; } }
+
+  .wrap{max-width:var(--maxw);width:100%;position:relative;z-index:2}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo-img{ width:62px;height:62px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 10px 30px rgba(6,40,30,0.6); flex-shrink:0; position:relative; }
+  .logo-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .logo-fallback{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  .title{font-weight:800;font-size:18px}
+  .subtitle{color:var(--muted);font-size:13px}
+
+  main{ background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:26px;border-radius:18px;box-shadow:0 16px 48px rgba(1,6,6,0.7);border:1px solid rgba(255,255,255,0.02); transition:transform .18s ease; }
+
+  form{display:grid;gap:18px;max-width:820px;position:relative}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  .row{display:flex;gap:12px}
+  .box{ background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border:1px solid rgba(255,255,255,0.02); padding:14px;border-radius:12px;flex:1; transition:box-shadow .18s ease, transform .18s ease; }
+  .box:focus-within{ box-shadow: 0 10px 30px rgba(16,185,129,0.06); transform: translateY(-2px); }
+
+  input[type="text"], input[type="date"]{ width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:rgba(255,255,255,0.01); color:inherit; font-size:15px; outline:none; transition:box-shadow .12s ease, transform .12s ease; }
+  input[type="text"]:focus, input[type="date"]:focus{ box-shadow:0 8px 20px rgba(16,185,129,0.06); transform: translateY(-1px); }
+
+  .actions{display:flex;gap:12px;align-items:center}
+  .btn{ display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:12px;border:none;cursor:pointer;font-weight:800;font-size:15px; position:relative; overflow:visible; }
+  .btn-primary{ background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:rgba(3,7,6,0.98); box-shadow: 0 12px 28px rgba(6,95,70,0.18); transition:transform .16s cubic-bezier(.2,.9,.2,1), box-shadow .16s ease; }
+  .btn-primary:hover{ transform: translateY(-2px) scale(1.01); box-shadow: 0 18px 36px rgba(6,95,70,0.22); }
+  .btn-primary:active{ transform: translateY(0) scale(.997); }
+  .btn-ghost{ background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:10px 12px;border-radius:10px;font-weight:700; }
+
+  .ripple { position:absolute; border-radius:50%; transform:scale(0); opacity:0.6; pointer-events:none; background: rgba(255,255,255,0.12); animation:ripple 700ms ease-out; }
+  @keyframes ripple { to { transform:scale(6); opacity:0; } }
+
+  .result{ margin-top:12px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid rgba(255,255,255,0.02); position:relative; overflow:visible; transition:transform .25s cubic-bezier(.2,.9,.2,1), box-shadow .25s; }
+  .result.pop { transform: translateY(-6px) scale(1.01); box-shadow: 0 20px 60px rgba(16,185,129,0.06); }
+
+  .percent{ font-size:48px;font-weight:900;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent; transform-origin:center; transition:transform .35s cubic-bezier(.2,.9,.2,1); }
+  .percent.animate-pop{ transform: scale(1.08); text-shadow:0 8px 24px rgba(16,185,129,0.14) }
+
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .share{display:flex;gap:8px;align-items:center}
+
+  .particles{ position:absolute; right:18px; top:-28px; pointer-events:none; width:260px; height:140px; overflow:visible; z-index:6; }
+  .particle{ position:absolute; width:10px;height:10px;border-radius:3px;opacity:0.95; transform-origin:center; }
+  .confetti { position:absolute; width:8px; height:12px; opacity:0.95; transform-origin:center; border-radius:2px; }
+
+  footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  a.link{color:var(--accent1);text-decoration:none}
+
+  /* Modal for image preview */
+  .modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:40; }
+  .modal{ width:90%; max-width:1100px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:16px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,0.6); display:flex; gap:12px; align-items:flex-start; }
+  .modal .left{ flex:1; display:flex; align-items:center; justify-content:center; }
+  .modal .right{ width:320px; display:flex; flex-direction:column; gap:10px; }
+  .modal canvas{ width:100%; height:auto; border-radius:10px; box-shadow: 0 8px 30px rgba(2,6,6,0.6); background: #03120b; }
+  .modal .actions{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+
+  @media (max-width:880px){
+    .modal{ flex-direction:column; align-items:center; }
+    .modal .right{ width:100%; }
+  }
+</style>
+</head>
+<body>
+  <!-- floating symbols -->
+  <div class="bg-symbols" aria-hidden="true">
+    <div class="sym" style="left:6%; top:18%; font-size:22px; color:rgba(16,185,129,0.045); animation:floaty 8s ease-in-out infinite; animation-delay:-1s">❖</div>
+    <div class="sym" style="left:24%; top:6%; font-size:18px; color:rgba(16,185,129,0.035); animation:floaty 10s ease-in-out infinite; animation-delay:-2.2s">❖</div>
+    <div class="sym" style="left:44%; top:26%; font-size:26px; color:rgba(16,185,129,0.05); animation:floaty 12s ease-in-out infinite; animation-delay:-0.6s">❖</div>
+    <div class="sym" style="left:68%; top:12%; font-size:20px; color:rgba(16,185,129,0.03); animation:floaty 9s ease-in-out infinite; animation-delay:-3.1s">❖</div>
+    <div class="sym" style="left:86%; top:30%; font-size:16px; color:rgba(16,185,129,0.035); animation:floaty 11s ease-in-out infinite; animation-delay:-2.6s">❖</div>
+    <div class="sym" style="left:12%; top:72%; font-size:20px; color:rgba(16,185,129,0.04); animation:floaty 14s ease-in-out infinite; animation-delay:-1.8s">❖</div>
+    <div class="sym" style="left:36%; top:82%; font-size:18px; color:rgba(16,185,129,0.03); animation:floaty 13s ease-in-out infinite; animation-delay:-2.9s">❖</div>
+    <div class="sym" style="left:62%; top:68%; font-size:24px; color:rgba(16,185,129,0.05); animation:floaty 10s ease-in-out infinite; animation-delay:-0.4s">❖</div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo-img" aria-hidden="false">
+          <img id="logoImg" alt="Ritual logo" style="display:none" />
+          <div id="logoFallback" class="logo-fallback" aria-hidden="false">
+            <svg width="56" height="56" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs><linearGradient id="g2" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#065f46"/></linearGradient></defs>
+              <rect rx="24" width="200" height="200" fill="url(#g2)"/>
+              <text x="50%" y="56%" text-anchor="middle" font-size="88" font-family="Inter, Arial" fill="#022" font-weight="800">R</text>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="title">How Much Ritualized</div>
+          <div class="subtitle">Community tool — deterministic + join-date tiers</div>
+        </div>
+      </div>
+      <div class="muted small">Made for Ritual community</div>
+    </header>
+
+    <main>
+      <form id="ritualForm" onsubmit="return false();" aria-labelledby="formTitle">
+        <div><div id="formTitle" style="font-size:18px;font-weight:700">Enter Discord username & join date</div></div>
+
+        <div class="row">
+          <div class="box">
+            <label for="username">Discord username</label>
+            <input id="username" type="text" inputmode="text" placeholder="eg. josh.simenhoff" autocomplete="off" />
+          </div>
+
+          <div class="box" style="max-width:260px;">
+            <label for="joindate">Ritual join date</label>
+            <input id="joindate" type="date" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="checkBtn" class="btn btn-primary" type="button">Check Now</button>
+          <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
+        </div>
+
+        <div id="resultWrap" style="display:none" aria-live="polite">
+          <div class="result" role="region" aria-label="Ritualized result">
+            <div class="left">
+              <div class="small muted" id="resultMeta">—</div>
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <div class="percent" id="percent">0%</div>
+                <div>
+                  <div style="font-weight:800">Ritualized</div>
+                  <div class="muted small" id="subtext">You are X% Ritualized</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="share">
+              <button id="copyBtn" class="btn btn-ghost" type="button">Copy</button>
+              <button id="shareBtn" class="btn btn-ghost" type="button">Share</button>
+              <button id="imgBtn" class="btn btn-ghost" type="button">Create Image</button>
+            </div>
+
+            <div class="particles" id="particles" aria-hidden="true"></div>
+          </div>
+          <div style="color:var(--muted);font-size:13px;margin-top:8px">Tip: Download the image and upload it to Twitter/X for a prettier post.</div>
+        </div>
+
+      </form>
+
+      <footer>
+        <div style="color:var(--muted)">Made by <strong>You</strong> • Ritual community</div>
+        <div><a class="link" href="https://www.ritualfoundation.org/docs/overview/what-is-ritual" target="_blank" rel="noopener">Ritual docs</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Image preview modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true" aria-modal="true">
+    <div class="modal" role="document" aria-labelledby="modalTitle">
+      <div class="left"><canvas id="shareCanvas" width="1200" height="630" aria-label="Share image preview"></canvas></div>
+      <div class="right">
+        <div id="modalTitle" style="font-weight:800">Shareable image</div>
+        <div style="color:var(--muted);font-size:13px">Preview the image, then download or share it.</div>
+        <div class="actions" style="margin-top:12px">
+          <button id="downloadImgBtn" class="btn btn-primary">Download PNG</button>
+          <button id="shareWebBtn" class="btn btn-ghost">Share (mobile)</button>
+        </div>
+        <div class="actions">
+          <button id="tweetBtn" class="btn btn-ghost">Open Twitter compose</button>
+          <button id="closeModalBtn" class="btn btn-ghost">Close</button>
+        </div>
+        <div style="color:var(--muted);font-size:12px;margin-top:8px">Tip: after clicking "Open Twitter compose", attach the downloaded image for the best result.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- CONFIG ----------
+  const RITUAL_SERVER_CREATED = new Date('2024-02-24T00:00:00Z');
+  const OVERRIDES = {
+    'josh.simenhoff': 100,
+    'dunken_96': 100,
+    'jez5728': 99,
+    'orpheuzkaze': 99.9,
+    'mirage5815': 98.8,
+    'claire3653': 100,
+    'stefan_1': 100,
+    'lubudebotton': 97,
+    'guruji05355': 96,
+    'itoshi_08': 90,
+    'vivaan2018': 95,
+    'hinata_naruto': 99,
+    'kash_060': 99.9,
+    'seyoj': 97,
+    'flashme': 99,
+    'ericgudboy': 98,
+    'martineden7899': 81
+  };
+
+  // updated logo you gave
+  const LOGO_SRC = 'https://i.postimg.cc/hP9HKQvV/20251109-011259.jpg';
+  const LOGO_LOAD_TIMEOUT_MS = 2000;
+
+  // ---------- UTILITIES ----------
+  function djb2(str){
+    let h = 5381;
+    for(let i=0;i<str.length;i++){ h = ((h << 5) + h) + str.charCodeAt(i); h = h & 0xffffffff; }
+    return Math.abs(h);
+  }
+  function isInteger(n){ return Math.abs(n - Math.round(n)) < 1e-9; }
+  function formatPct(n){ if(isInteger(n)) return `${Math.round(n)}%`; return `${(Math.round(n*10)/10).toFixed(1)}%`; }
+
+  function seededRandomFromSeed(seed){
+    let x = seed >>> 0;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    return ((x >>> 0) % 100000) / 100000;
+  }
+
+  function bucketFromAgeDays(ageDays){
+    if(ageDays <= 30) return {name:'Newbie', min:20, max:40};
+    if(ageDays <= 180) return {name:'Medium', min:50, max:70};
+    if(ageDays <= 365) return {name:'Old', min:70, max:90};
+    return {name:'Veteran', min:90, max:100};
+  }
+
+  function computeDeterministicPct(username, joinDateStr){
+    const uname = (username || '').trim().toLowerCase();
+    const jd = joinDateStr ? new Date(joinDateStr) : null;
+    if(!uname || !jd || isNaN(jd.getTime())) return null;
+    let diffMs = jd.getTime() - RITUAL_SERVER_CREATED.getTime();
+    if(diffMs < 0) diffMs = 0;
+    const ageDays = Math.floor(diffMs / (1000*60*60*24));
+    const bucket = bucketFromAgeDays(ageDays);
+    const seedBase = djb2(uname) ^ (Number(jd.getTime()) >>> 5);
+    const rnd = seededRandomFromSeed(seedBase);
+    const pct = bucket.min + rnd * (bucket.max - bucket.min);
+    return Math.round(pct * 10) / 10;
+  }
+
+  function getOverrideForUsername(username){
+    if(!username) return null;
+    const key = username.trim().toLowerCase();
+    return OVERRIDES.hasOwnProperty(key) ? OVERRIDES[key] : null;
+  }
+
+  // ---------- UI wiring ----------
+  const usernameEl = document.getElementById('username');
+  const dateEl = document.getElementById('joindate');
+  const checkBtn = document.getElementById('checkBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const resultWrap = document.getElementById('resultWrap');
+  const percentEl = document.getElementById('percent');
+  const subtextEl = document.getElementById('subtext');
+  const resultMetaEl = document.getElementById('resultMeta');
+  const copyBtn = document.getElementById('copyBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const imgBtn = document.getElementById('imgBtn');
+  const particlesContainer = document.getElementById('particles');
+  const logoImg = document.getElementById('logoImg');
+  const logoFallback = document.getElementById('logoFallback');
+
+  // modal/canvas
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const shareCanvas = document.getElementById('shareCanvas');
+  const downloadImgBtn = document.getElementById('downloadImgBtn');
+  const tweetBtn = document.getElementById('tweetBtn');
+  const shareWebBtn = document.getElementById('shareWebBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+
+  // ---------- Reliable logo loading (uses new URL) ----------
+  (function tryLoadLogo(){
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    let done = false;
+    const t = setTimeout(()=> {
+      if(done) return;
+      done = true;
+      logoImg.style.display = 'none';
+      logoFallback.style.display = 'flex';
+    }, LOGO_LOAD_TIMEOUT_MS);
+
+    img.onload = ()=> {
+      if(done) return;
+      done = true; clearTimeout(t);
+      logoImg.src = LOGO_SRC;
+      logoImg.style.display = 'block';
+      logoFallback.style.display = 'none';
+    };
+    img.onerror = ()=> {
+      if(done) return;
+      done = true; clearTimeout(t);
+      logoImg.style.display = 'none';
+      logoFallback.style.display = 'flex';
+    };
+    try { img.src = LOGO_SRC; } catch(e){ clearTimeout(t); logoImg.style.display = 'none'; logoFallback.style.display = 'flex'; }
+  })();
+
+  // ---------- Animations ----------
+  function animateCount(toValue, duration = 1200){
+    const from = 0; const start = performance.now();
+    return new Promise(resolve=>{
+      function step(now){
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = Math.round(from + (toValue - from) * eased);
+        percentEl.textContent = current + '%';
+        if(t < 1) requestAnimationFrame(step); else resolve();
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function spawnConfettiAndParticles(){
+    particlesContainer.innerHTML = '';
+    const rect = particlesContainer.getBoundingClientRect();
+    const cols = ['#10b981','#34d399','#86efac','#0ea5a1','#065f46'];
+    for(let i=0;i<22;i++){
+      const el = document.createElement('div');
+      el.className = (i%3===0) ? 'confetti' : 'particle';
+      el.style.background = cols[i % cols.length];
+      const x = Math.random() * (rect.width - 10);
+      const y = 8 + Math.random()*10;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      particlesContainer.appendChild(el);
+      const angle = (Math.PI * (0.25 + Math.random()*1.5)) + (Math.random()-0.5);
+      const dist = 40 + Math.random()*120;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist * -1.2;
+      const rot = (Math.random()*720) - 360;
+      el.animate([
+        { transform: 'translate(0,0) rotate(0deg)', opacity:1 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, opacity:0.02 }
+      ], { duration: 700 + Math.random()*700, easing: 'cubic-bezier(.2,.9,.2,1)' });
+      setTimeout(()=> { if(el.parentNode) el.parentNode.removeChild(el); }, 1600);
+    }
+  }
+
+  function createButtonRipple(btn){
+    const rect = btn.getBoundingClientRect();
+    const r = document.createElement('span'); r.className = 'ripple';
+    const size = Math.max(rect.width, rect.height) * 0.9;
+    r.style.width = r.style.height = size + 'px';
+    r.style.left = (rect.width/2 - size/2) + 'px';
+    r.style.top = (rect.height/2 - size/2) + 'px';
+    btn.appendChild(r); setTimeout(()=> { if(r.parentNode) r.parentNode.removeChild(r); }, 800);
+  }
+
+  // ---------- Show result ----------
+  function showResultRaw(numericPct, username, dateStr, bucketName, isOverride){
+    const formatted = formatPct(numericPct);
+    resultMetaEl.textContent = `${username} • ${dateStr || 'No join date'}`;
+    subtextEl.textContent = `You are ${formatted} Ritualized${isOverride ? ' • (listed user)' : ''}${bucketName ? ' • ' + bucketName : ''}`;
+    resultWrap.style.display = 'block';
+    createButtonRipple(checkBtn);
+    spawnConfettiAndParticles();
+    const intTarget = Math.round(numericPct);
+    percentEl.classList.remove('animate-pop'); percentEl.textContent = '0%';
+    setTimeout(async ()=>{
+      const resultCard = document.querySelector('.result');
+      resultCard.classList.add('pop'); percentEl.classList.add('animate-pop');
+      await animateCount(intTarget, 1200);
+      percentEl.textContent = formatted;
+      setTimeout(()=> { resultCard.classList.remove('pop'); percentEl.classList.remove('animate-pop'); }, 600);
+    }, 80);
+
+    const params = new URLSearchParams();
+    params.set('u', username);
+    if(dateStr) params.set('d', dateStr);
+    params.set('p', numericPct);
+    history.replaceState(null, '', location.pathname + '?' + params.toString());
+  }
+
+  function clearResult(){ resultWrap.style.display = 'none'; percentEl.textContent = '0%'; subtextEl.textContent = ''; resultMetaEl.textContent = '—'; particlesContainer.innerHTML = ''; history.replaceState(null, '', location.pathname); }
+
+  // ---------- Image generation (two ❖ symbols and @ritualnet) ----------
+  async function loadImageOrFallback(src){
+    return new Promise((resolve)=>{
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = ()=> resolve(img);
+      img.onerror = ()=> {
+        const c = document.createElement('canvas'); c.width = 400; c.height = 400;
+        const cx = c.getContext('2d');
+        const g = cx.createLinearGradient(0,0,400,400); g.addColorStop(0,'#10b981'); g.addColorStop(1,'#065f46');
+        cx.fillStyle = g; cx.fillRect(0,0,400,400);
+        cx.fillStyle = '#022'; cx.font = '260px Inter, Arial'; cx.textAlign='center'; cx.textBaseline='middle';
+        cx.fillText('R',200,220);
+        const img2 = new Image(); img2.onload = ()=> resolve(img2); img2.src = c.toDataURL('image/png');
+      };
+      img.src = src;
+    });
+  }
+
+  function roundRect(ctx, x, y, w, h, r, fillStyle){
+    const prevFill = ctx.fillStyle;
+    ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+    ctx.fillStyle = fillStyle; ctx.fill(); ctx.fillStyle = prevFill;
+  }
+  function roundClip(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.clip(); }
+
+  async function drawPreviewOnCanvas(username, formattedScore){
+    const ctx = shareCanvas.getContext('2d');
+    const w = shareCanvas.width, h = shareCanvas.height;
+    const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0, '#02220f'); g.addColorStop(1, '#042917'); ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+    // draw two faint ❖ symbols near top-left and top-right
+    ctx.globalAlpha = 0.04;
+    ctx.fillStyle = '#10b981';
+    ctx.font = '120px Inter, Arial, sans-serif';
+    ctx.fillText('❖', 80, 90);
+    ctx.fillText('❖', w - 140, 90);
+    ctx.globalAlpha = 1;
+
+    // subtle soft circles
+    ctx.globalAlpha = 0.06; ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.ellipse(w*0.18, h*0.22, 220, 120, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(w*0.82, h*0.78, 260, 140, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    const logo = await loadImageOrFallback(LOGO_SRC);
+    const logoSize = 140; const logoX = 76, logoY = 76;
+    roundRect(ctx, logoX-8, logoY-8, logoSize+16, logoSize+16, 20, '#022');
+    ctx.save(); roundClip(ctx, logoX, logoY, logoSize, logoSize, 12); ctx.drawImage(logo, logoX, logoY, logoSize, logoSize); ctx.restore();
+
+    // Title: "My Ritual Score"
+    ctx.fillStyle = '#e6f8f0'; ctx.font = '700 44px Inter, Arial, sans-serif';
+    ctx.fillText('My Ritual Score', logoX + logoSize + 28, logoY + 48);
+
+    // username
+    ctx.font = '600 34px Inter, Arial, sans-serif'; ctx.fillStyle = '#d6fff0';
+    ctx.fillText(username, logoX + logoSize + 28, logoY + 100);
+
+    // score badge
+    const badgeW = 360, badgeH = 160;
+    const badgeX = w - badgeW - 76, badgeY = h/2 - badgeH/2;
+    roundRect(ctx, badgeX+6, badgeY+10, badgeW, badgeH, 18, 'rgba(0,0,0,0.35)');
+    const bgG = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH); bgG.addColorStop(0, '#073825'); bgG.addColorStop(1, '#0b3b2a');
+    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 18, bgG);
+
+    ctx.fillStyle = '#eafff5'; ctx.font = '800 72px Inter, Arial, sans-serif';
+    ctx.fillText(formattedScore, badgeX + 30, badgeY + 88);
+    ctx.font = '600 20px Inter, Arial, sans-serif'; ctx.fillStyle = '#bfeee0';
+    ctx.fillText('Ritualized', badgeX + 30, badgeY + 120);
+
+    ctx.font = '500 18px Inter, Arial, sans-serif'; ctx.fillStyle = '#9fd9c4';
+    const footer = 'Share your score with the Ritual community';
+    ctx.fillText(footer, 76, h - 56);
+
+    // embossed handle changed to @ritualnet
+    ctx.globalAlpha = 0.9; ctx.font = '700 18px Inter, Arial, sans-serif'; ctx.fillStyle = '#bff7df';
+    ctx.fillText('@ritualnet', badgeX + 16, badgeY + badgeH + 32);
+  }
+
+  async function canvasToBlob(canvas, type='image/png', quality=0.92){
+    return new Promise((resolve)=> { if(canvas.toBlob) canvas.toBlob((b)=> resolve(b), type, quality); else { const data = canvas.toDataURL(type, quality); const bin = atob(data.split(',')[1]); const len = bin.length; const arr = new Uint8Array(len); for(let i=0;i<len;i++) arr[i] = bin.charCodeAt(i); const blob = new Blob([arr], {type}); resolve(blob); } });
+  }
+
+  // ---------- Event handlers ----------
+  const imgBtnEl = document.getElementById('imgBtn');
+
+  checkBtn.addEventListener('click', async ()=>{
+    const username = usernameEl.value.trim(); const dateStr = dateEl.value;
+    if(!username){ alert('Please enter your Discord username (e.g. josh.simenhoff).'); return; }
+    const override = getOverrideForUsername(username);
+    if(override !== null){ showResultRaw(override, username, dateStr || 'No join date', null, true); return; }
+    if(!dateStr){ alert('Please enter your Ritual join date so we can determine your tier/score.'); return; }
+    const jd = new Date(dateStr); if(isNaN(jd.getTime())){ alert('Invalid join date.'); return; }
+    let diffMs = jd.getTime() - RITUAL_SERVER_CREATED.getTime(); if(diffMs < 0) diffMs = 0;
+    const ageDays = Math.floor(diffMs / (1000*60*60*24)); const bucket = bucketFromAgeDays(ageDays);
+    const pct = computeDeterministicPct(username, dateStr);
+    showResultRaw(pct, username, jd.toLocaleDateString(), bucket.name, false);
+  });
+
+  imgBtnEl.addEventListener('click', async ()=>{
+    const meta = resultMetaEl.textContent; if(!meta || meta === '—'){ alert('Generate your score first (Check Now) before creating an image.'); return; }
+    const username = usernameEl.value.trim(); const formatted = percentEl.textContent || '';
+    modalBackdrop.style.display = 'flex'; modalBackdrop.setAttribute('aria-hidden', 'false');
+    await drawPreviewOnCanvas(username, formatted);
+  });
+
+  downloadImgBtn.addEventListener('click', async ()=>{
+    const username = usernameEl.value.trim(); const scoreText = percentEl.textContent || '';
+    if(!username || !scoreText) { alert('Generate your score first.'); return; }
+    await drawPreviewOnCanvas(username, scoreText);
+    const blob = await canvasToBlob(shareCanvas, 'image/png'); const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `${username.replace(/\s+/g,'_')}_ritualized.png`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  shareWebBtn.addEventListener('click', async ()=>{
+    const username = usernameEl.value.trim(); const scoreText = percentEl.textContent || '';
+    if(!username || !scoreText) { alert('Generate your score first.'); return; }
+    await drawPreviewOnCanvas(username, scoreText);
+    const blob = await canvasToBlob(shareCanvas, 'image/png');
+    if(navigator.canShare && navigator.canShare({ files: [new File([blob], 'ritualized.png', {type: blob.type})] })){
+      const file = new File([blob], `${username}_ritualized.png`, {type: blob.type});
+      try{ await navigator.share({ files: [file], title: 'My Ritual Score', text: `I scored ${scoreText} Ritualized — try it!` }); }catch(e){}
+    }else{ alert('Sharing images is not supported in this browser. Please download the image and upload it manually to Twitter/X.'); }
+  });
+
+  tweetBtn.addEventListener('click', ()=>{
+    const username = usernameEl.value.trim(); const scoreText = percentEl.textContent || '';
+    if(!username || !scoreText) { alert('Generate your score first.'); return; }
+    const tweetText = encodeURIComponent(`I scored ${scoreText} Ritualized on the Ritual server! #Ritual`);
+    window.open(`https://twitter.com/intent/tweet?text=${tweetText}`, '_blank');
+  });
+
+  closeModalBtn.addEventListener('click', ()=> { modalBackdrop.style.display = 'none'; modalBackdrop.setAttribute('aria-hidden', 'true'); });
+  modalBackdrop.addEventListener('click', (e)=>{ if(e.target === modalBackdrop) { modalBackdrop.style.display = 'none'; modalBackdrop.setAttribute('aria-hidden','true'); } });
+
+  copyBtn.addEventListener('click', async ()=>{ const text = `${percentEl.textContent} Ritualized — ${resultMetaEl.textContent}`; try{ await navigator.clipboard.writeText(text); copyBtn.textContent = 'Copied!'; setTimeout(()=> copyBtn.textContent = 'Copy', 1400); }catch(e){ alert('Could not copy — select and copy manually.'); } });
+  shareBtn.addEventListener('click', ()=>{ const url = location.href; if(navigator.share){ navigator.share({title:'My Ritual Score', text: subtextEl.textContent, url}).catch(()=>{}); }else{ prompt('Share this link:', url); } });
+
+  // init from URL
+  (function initFromUrl(){ const params = new URLSearchParams(location.search); const u = params.get('u') || ''; const d = params.get('d') || ''; const p = params.get('p'); if(u) usernameEl.value = u; if(d) dateEl.value = d; if(p !== null && u){ const override = getOverrideForUsername(u); if(override !== null){ showResultRaw(override, u, d || 'No join date', null, true); }else{ const pct = parseFloat(p); if(!isNaN(pct)){ showResultRaw(pct, u, d || 'No join date', null, false); } } } })();
+
+  usernameEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') { checkBtn.click(); e.preventDefault(); } });
+  dateEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') { checkBtn.click(); e.preventDefault(); } });
+
+  // helpers used above already defined: djb2, seededRandomFromSeed, computeDeterministicPct, etc.
+</script>
+</body>
+</html>
